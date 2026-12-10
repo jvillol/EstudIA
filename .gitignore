@@ -1,0 +1,4 @@
+# Documentos PDF de referencia locales (no se suben a GitHub Pages)
+*.pdf
+.DS_Store
+Thumbs.db
