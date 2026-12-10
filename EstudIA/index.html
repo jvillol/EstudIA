@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EstudIA — Gestión de Empleo A2 · Comunidad de Madrid (Orden 2244/2026)</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">E</div>
+        <div class="brand-text">
+          <h1>EstudIA</h1>
+          <span class="brand-sub">Gestión de Empleo · A2 CM</span>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Cerrar menú">✕</button>
+      </div>
+
+      <div class="convocatoria-pill">
+        <span class="pill-dot"></span>
+        Orden 2244/2026 · BOCM 23/10/2026 · 80 temas
+      </div>
+
+      <nav class="nav-menu" aria-label="Navegación principal">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span>Panel de Progreso</span>
+        </button>
+        <button class="nav-item" data-view="temario">
+          <span class="nav-icon">📚</span>
+          <span>Temario y Resúmenes</span>
+          <span class="nav-badge" id="navTemarioBadge">0/80</span>
+        </button>
+        <button class="nav-item" data-view="tests">
+          <span class="nav-icon">📝</span>
+          <span>Tests y Simulacros</span>
+          <span class="nav-badge" id="navFalladasBadge" title="Preguntas falladas pendientes">0</span>
+        </button>
+        <button class="nav-item" data-view="flashcards">
+          <span class="nav-icon">⚡</span>
+          <span>Repaso Activo (Flashcards)</span>
+        </button>
+        <button class="nav-item" data-view="plazos">
+          <span class="nav-icon">⏱️</span>
+          <span>Plazos, Cifras y Trampas A2</span>
+        </button>
+        <button class="nav-item" data-view="profesor">
+          <span class="nav-icon">🧑‍🏫</span>
+          <span>Profesor IA</span>
+          <span class="nav-badge" id="navProfBadge">IA</span>
+        </button>
+        <button class="nav-item" data-view="examen-ref">
+          <span class="nav-icon">🏛️</span>
+          <span>Examen Real 1993/2024</span>
+          <span class="nav-badge">85</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-blocks">
+        <div class="sidebar-section-title">Acceso rápido por bloque</div>
+        <button class="block-link" data-jump-block="general">
+          <span class="block-dot dot-general"></span>
+          <span>Temario General</span>
+          <span class="block-count">16</span>
+        </button>
+        <button class="block-link" data-jump-block="b1">
+          <span class="block-dot dot-b1"></span>
+          <span>Bloque I · Org. Adm.</span>
+          <span class="block-count">9</span>
+        </button>
+        <button class="block-link" data-jump-block="b2">
+          <span class="block-dot dot-b2"></span>
+          <span>Bloque II · Hacienda</span>
+          <span class="block-count">7</span>
+        </button>
+        <button class="block-link" data-jump-block="b3">
+          <span class="block-dot dot-b3"></span>
+          <span>Bloque III · Trabajo y SS</span>
+          <span class="block-count">16</span>
+        </button>
+        <button class="block-link" data-jump-block="b4">
+          <span class="block-dot dot-b4"></span>
+          <span>Bloque IV · Empleo y FP</span>
+          <span class="block-count">32</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn-ghost-sm" id="exportDataBtn" title="Guardar copia de seguridad">💾 Exportar</button>
+        <button class="btn-ghost-sm" id="importDataBtn" title="Restaurar copia de seguridad">📂 Importar</button>
+        <input type="file" id="importFileInput" accept=".json" hidden />
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Abrir menú">☰</button>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="search" id="globalSearchInput" placeholder="Buscar tema, ley, artículo o plazo (ej. 39/2015, 9/1990, 438/2024, EURES...)" autocomplete="off" />
+            <div class="search-results" id="globalSearchResults" hidden></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="streak-pill" id="streakPill" title="Días activos de estudio">
+            🔥 <span id="streakCount">1</span> día
+          </div>
+          <button class="icon-btn" id="themeToggleBtn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌙</button>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent">
+        <!-- VIEW 1: DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+          <div class="page-header">
+            <div>
+              <h2>Panel de Preparación — Escala de Gestión de Empleo (A2)</h2>
+              <p class="subtitle">Cuerpo de Técnicos y Diplomados Especialistas · Comunidad de Madrid · Orden 2244/2026 (BOCM núm. 253)</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" id="quickSimulacroBtn">▶ Simulacro rápido (20 preg.)</button>
+              <button class="btn btn-secondary" id="quickRepasoBtn">⚡ Repaso flashcards</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Progreso por Bloque Oficial</h3>
+                <span class="muted">80 temas exactos</span>
+              </div>
+              <div id="blockProgressList" class="block-progress-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Últimos Tests y Simulacros</h3>
+                <button class="link-btn" data-goto="tests">Ver todos →</button>
+              </div>
+              <div id="recentTestsList" class="recent-list"></div>
+            </div>
+          </div>
+
+          <div class="card mt-20">
+            <div class="card-header">
+              <h3>Planificador de Vueltas y Recomendación de Estudio</h3>
+              <span class="badge badge-info">Nivel A2 · Comunidad de Madrid</span>
+            </div>
+            <div id="studyRecommendations" class="reco-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: TEMARIO Y RESÚMENES -->
+        <section class="view" id="view-temario">
+          <div class="page-header">
+            <div>
+              <h2>Temario Oficial y Resúmenes de Estudio</h2>
+              <p class="subtitle">Ceñido estrictamente a los 80 temas y normativa oficial del Anexo (BOCM 23/10/2026)</p>
+            </div>
+            <div class="filter-bar">
+              <select id="temarioBlockFilter" class="select-input">
+                <option value="all">Todos los bloques (80 temas)</option>
+                <option value="general">Temario General (G1–G16)</option>
+                <option value="b1">Bloque I · Organización Administrativa (E1–E9)</option>
+                <option value="b2">Bloque II · Hacienda y Presupuestos (E10–E16)</option>
+                <option value="b3">Bloque III · Derecho del Trabajo y SS (E17–E32)</option>
+                <option value="b4">Bloque IV · Fomento del Empleo y FP (E33–E64)</option>
+              </select>
+              <select id="temarioStatusFilter" class="select-input">
+                <option value="all">Todos los estados</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="estudiando">En estudio</option>
+                <option value="vuelta1">1ª Vuelta</option>
+                <option value="vuelta2">2ª Vuelta</option>
+                <option value="dominado">Dominado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="temario-layout">
+            <div class="temario-list" id="temarioList"></div>
+            <article class="tema-reader card" id="temaReader">
+              <div class="empty-state">
+                <div class="empty-icon">📖</div>
+                <h3>Selecciona un tema para estudiar</h3>
+                <p>Cada tema incluye el epígrafe oficial exacto, normativa aplicable, resumen estructurado nivel A2, claves de examen, notas personales y acceso directo a preguntas del tema.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 3: TESTS Y SIMULACROS -->
+        <section class="view" id="view-tests">
+          <div class="page-header">
+            <div>
+              <h2>Tests y Simulacros Nivel A2</h2>
+              <p class="subtitle">Preguntas tipo examen Comunidad de Madrid (4 opciones, cita de artículo y explicación detallada)</p>
+            </div>
+          </div>
+
+          <!-- Configurador de Test -->
+          <div id="testConfigPanel" class="card">
+            <h3>Configurar Test o Simulacro</h3>
+            <div class="config-grid">
+              <div class="form-group">
+                <label for="testScope">Ámbito de preguntas</label>
+                <select id="testScope" class="select-input">
+                  <option value="all">Todo el temario 2026 (Banco completo)</option>
+                  <option value="general">Temario General (G1–G16)</option>
+                  <option value="b1">Bloque I · Organización Administrativa (E1–E9)</option>
+                  <option value="b2">Bloque II · Hacienda Pública y Presupuestos (E10–E16)</option>
+                  <option value="b3">Bloque III · Derecho del Trabajo y SS (E17–E32)</option>
+                  <option value="b4">Bloque IV · Fomento del Empleo y FP (E33–E64)</option>
+                  <option value="falladas">Solo mis preguntas falladas</option>
+                  <option value="tema">Un tema concreto...</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="testTemaGroup" hidden>
+                <label for="testTemaSelect">Seleccionar tema</label>
+                <select id="testTemaSelect" class="select-input"></select>
+              </div>
+
+              <div class="form-group">
+                <label for="testCount">Número de preguntas</label>
+                <select id="testCount" class="select-input">
+                  <option value="10">10 preguntas (Rápido)</option>
+                  <option value="20" selected>20 preguntas (Práctica)</option>
+                  <option value="40">40 preguntas (Medio)</option>
+                  <option value="80">80 preguntas (Simulacro completo A2)</option>
+                  <option value="all">Todas las disponibles</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="testMode">Modo de corrección</label>
+                <select id="testMode" class="select-input">
+                  <option value="estudio">Modo Estudio (corrección inmediata con artículo)</option>
+                  <option value="examen">Modo Examen Oficial (corrección al final + cronómetro)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="testPenalty">Penalización por fallo</label>
+                <select id="testPenalty" class="select-input">
+                  <option value="0.25" selected>Resta 0,25 (4 fallos = 1 acierto · habitual CM)</option>
+                  <option value="0.3333">Resta 0,33 (3 fallos = 1 acierto)</option>
+                  <option value="0">Sin penalización</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="config-actions">
+              <button class="btn btn-primary" id="startTestBtn">▶ Comenzar Test</button>
+              <button class="btn btn-outline" id="startFalladasBtn">🔁 Repasar falladas (<span id="falladasCountInline">0</span>)</button>
+            </div>
+          </div>
+
+          <!-- Runner de Test -->
+          <div id="testRunnerPanel" hidden>
+            <div class="test-topbar card">
+              <div class="test-meta">
+                <span class="badge badge-primary" id="testProgressText">Pregunta 1 de 20</span>
+                <span class="muted" id="testModeLabel">Modo Estudio</span>
+              </div>
+              <div class="test-timer-wrap">
+                <span id="testTimer" class="timer-pill">00:00</span>
+                <button class="btn btn-secondary btn-sm" id="finishTestBtn">Finalizar y corregir</button>
+                <button class="btn btn-ghost btn-sm" id="abortTestBtn">Salir</button>
+              </div>
+            </div>
+
+            <div class="test-question-card card" id="testQuestionCard"></div>
+
+            <div class="test-nav-bar">
+              <button class="btn btn-secondary" id="prevQuestionBtn">← Anterior</button>
+              <div class="question-dots" id="questionDots"></div>
+              <button class="btn btn-primary" id="nextQuestionBtn">Siguiente →</button>
+            </div>
+          </div>
+
+          <!-- Resultados de Test -->
+          <div id="testResultsPanel" hidden></div>
+
+          <!-- Historial -->
+          <div class="card mt-20" id="testHistoryCard">
+            <div class="card-header">
+              <h3>Historial de Evaluaciones</h3>
+              <button class="btn-ghost-sm" id="clearHistoryBtn">Limpiar historial</button>
+            </div>
+            <div id="testHistoryList"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: FLASHCARDS -->
+        <section class="view" id="view-flashcards">
+          <div class="page-header">
+            <div>
+              <h2>Repaso Activo — Flashcards de Alta Rentabilidad</h2>
+              <p class="subtitle">Memoriza plazos, porcentajes, órganos, competencias y artículos exactos con repetición espaciada</p>
+            </div>
+            <div class="filter-bar">
+              <select id="fcBlockFilter" class="select-input">
+                <option value="all">Todos los bloques</option>
+                <option value="general">Temario General</option>
+                <option value="b1">Bloque I · Org. Administrativa</option>
+                <option value="b2">Bloque II · Hacienda y Presupuestos</option>
+                <option value="b3">Bloque III · Trabajo y SS</option>
+                <option value="b4">Bloque IV · Empleo y Formación</option>
+              </select>
+              <select id="fcFilterDue" class="select-input">
+                <option value="due">Pendientes de repasar / nuevas</option>
+                <option value="dificil">Solo marcadas como difíciles</option>
+                <option value="all">Todas las tarjetas</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fc-stats-bar" id="fcStatsBar"></div>
+
+          <div class="flashcard-stage" id="flashcardStage"></div>
+        </section>
+
+        <!-- VIEW 5: PLAZOS, CIFRAS Y TRAMPAS A2 -->
+        <section class="view" id="view-plazos">
+          <div class="page-header">
+            <div>
+              <h2>Tablas Maestras: Plazos, Porcentajes, Órganos y Trampas A2</h2>
+              <p class="subtitle">Resumen ultracondensado de los datos que más preguntan los tribunales de la Comunidad de Madrid</p>
+            </div>
+            <div class="filter-bar">
+              <input type="search" id="plazosFilterInput" class="text-input" placeholder="Filtrar plazo, ley o concepto..." />
+            </div>
+          </div>
+          <div id="plazosContainer" class="plazos-grid"></div>
+        </section>
+
+        <!-- VIEW 6: PROFESOR IA -->
+        <section class="view" id="view-profesor">
+          <div class="page-header">
+            <div>
+              <h2>Profesor IA — Tutor Personal de Oposiciones A2 CM</h2>
+              <p class="subtitle">Resuelve dudas, analiza tus fallos acudiendo a la ley y tema exacto del BOCM 23/10/2026 y te da trucos para memorizarlos</p>
+            </div>
+            <div class="header-actions">
+              <span class="badge badge-success" id="profModeBadge">⚡ Tutor Offline Activo</span>
+              <button class="btn btn-secondary btn-sm" id="toggleGeminiConfigBtn">⚙️ Conectar Gemini API (opcional)</button>
+              <button class="btn btn-ghost btn-sm" id="clearChatBtn">🗑️ Limpiar chat</button>
+            </div>
+          </div>
+
+          <div class="card prof-config-panel" id="geminiConfigPanel" hidden>
+            <div class="card-header" style="margin-bottom:8px;">
+              <h3>Conectar IA Generativa (Google Gemini — opcional)</h3>
+              <button class="icon-btn" id="closeGeminiConfigBtn" aria-label="Cerrar">✕</button>
+            </div>
+            <p class="muted" style="margin:0 0 12px;">
+              El Profesor funciona <strong>100% offline y gratis</strong> con la base pedagógica de los 80 temas y trucos A2. Si además quieres respuestas conversacionales libres generadas por <strong>Gemini</strong> (siempre ceñidas al temario oficial 2026), pega aquí tu clave gratuita de Google AI Studio. Se guarda únicamente en tu navegador.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <input type="password" id="geminiApiKeyInput" class="text-input" style="flex:1; min-width:260px;" placeholder="Pega tu Gemini API Key (AIza...)" autocomplete="off" />
+              <button class="btn btn-primary btn-sm" id="saveGeminiKeyBtn">Guardar y activar</button>
+              <button class="btn btn-secondary btn-sm" id="removeGeminiKeyBtn">Desconectar (usar offline)</button>
+            </div>
+          </div>
+
+          <div class="prof-layout">
+            <!-- Chat principal -->
+            <div class="card prof-chat-card">
+              <div class="prof-quick-chips" id="profQuickChips">
+                <button class="chip-btn" data-prompt="Explícame la diferencia entre los plazos de pago voluntario y en apremio del art. 62 LGT y dame un truco para memorizarlos">⏱️ Plazos LGT voluntario vs apremio</button>
+                <button class="chip-btn" data-prompt="¿Cómo memorizar los gastos plurianuales de la Ley 9/1990 de Hacienda de la CM?">💰 Gastos plurianuales Ley 9/1990</button>
+                <button class="chip-btn" data-prompt="Explícame los contratos formativos del art. 11 ET (alternancia y práctica profesional) y sus trampas de examen">📄 Contratos formativos (art. 11 ET)</button>
+                <button class="chip-btn" data-prompt="Explícame la Estrategia Española de Apoyo Activo al Empleo y el RD 438/2024 (Ley 3/2023)">🏛️ Ley 3/2023 y RD 438/2024</button>
+                <button class="chip-btn" data-prompt="¿Cómo diferenciar y memorizar los Grados A-E y la FP General vs Intensiva de la LO 3/2022?">🎓 Grados FP (LO 3/2022)</button>
+                <button class="chip-btn" data-prompt="Explícame nulidad vs anulabilidad y plazos de recursos en la Ley 39/2015">⚖️ Recursos y nulidad (Ley 39/2015)</button>
+              </div>
+
+              <div class="prof-messages" id="profMessages"></div>
+
+              <form class="prof-composer" id="profForm">
+                <input type="text" id="profInput" class="text-input" placeholder="Pregúntame cualquier duda, ley, artículo o pide un truco de memoria (ej. 'Explícame el tema E27' o '¿Cómo memorizar LISOS?')..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary" id="profSendBtn">Enviar →</button>
+              </form>
+            </div>
+
+            <!-- Herramientas laterales del Profesor -->
+            <div class="prof-side">
+              <div class="card">
+                <h3 style="margin:0 0 8px; font-size:15px;">🧠 Truco de memorización por tema</h3>
+                <p class="muted" style="margin:0 0 10px;">Elige cualquiera de los 80 temas oficiales para ver su explicación clara, ley exacta y regla mnemotécnica.</p>
+                <select id="profTemaSelect" class="select-input" style="width:100%; margin-bottom:10px;"></select>
+                <button class="btn btn-primary btn-sm" id="profAskTemaBtn" style="width:100%; justify-content:center;">Pedir explicación y truco →</button>
+              </div>
+
+              <div class="card mt-20">
+                <div class="card-header" style="margin-bottom:8px;">
+                  <h3 style="font-size:15px;">🔁 Tus fallos por explicar</h3>
+                  <span class="badge badge-danger" id="profFalladasCount">0</span>
+                </div>
+                <div id="profFalladasList" class="prof-falladas-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: EXAMEN REAL DE REFERENCIA 1993/2024 -->
+        <section class="view" id="view-examen-ref">
+          <div class="page-header">
+            <div>
+              <h2>Examen Real de Referencia — Convocatoria 1993/2024 (Test nº 3)</h2>
+              <p class="subtitle">80 preguntas + 5 de reserva con la plantilla correctora oficial del Tribunal. Úsalo para calibrar la dificultad y redacción literal del nivel A2 CM.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" id="startRefExamBtn">▶ Hacer como Simulacro Oficial (85 preg.)</button>
+              <button class="btn btn-secondary" id="startRefStudyBtn">📖 Practicar con corrección inmediata</button>
+            </div>
+          </div>
+
+          <div class="alert-box">
+            <strong>Aviso de fidelidad al temario 2026:</strong> Este cuestionario procede de la convocatoria anterior (Orden 1993/2024) y se incluye aparte como referencia de dificultad real y estilo del Tribunal. Algunas preguntas puntuales pueden referirse a normativa modificada o de otro epígrafe; la app indica su correspondencia y notas aclaratorias.
+          </div>
+
+          <div class="card mt-20">
+            <div class="card-header">
+              <h3>Vista previa de las 85 preguntas oficiales</h3>
+              <input type="search" id="refExamSearch" class="text-input" placeholder="Buscar en el examen oficial..." />
+            </div>
+            <div id="refExamPreviewList" class="ref-preview-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Scripts (sin ES modules para funcionar 100% offline con doble clic en file://) -->
+  <script src="js/data-temario.js"></script>
+  <script src="js/data-resumenes-general.js"></script>
+  <script src="js/data-resumenes-b1-b2.js"></script>
+  <script src="js/data-resumenes-b3.js"></script>
+  <script src="js/data-resumenes-b4a.js"></script>
+  <script src="js/data-resumenes-b4b.js"></script>
+  <script src="js/data-preguntas-2026.js"></script>
+  <script src="js/data-examen-ref.js"></script>
+  <script src="js/data-flashcards.js"></script>
+  <script src="js/data-profesor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
