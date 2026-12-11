@@ -212,25 +212,19 @@
 
           <!-- Configurador de Test -->
           <div id="testConfigPanel" class="card">
-            <h3>Configurar Test o Simulacro</h3>
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3>Configurar Test o Simulacro a Medida</h3>
+              <span class="badge badge-info" id="testPoolBadge">0 preguntas disponibles</span>
+            </div>
+
             <div class="config-grid">
               <div class="form-group">
-                <label for="testScope">Ámbito de preguntas</label>
+                <label for="testScope">Origen de preguntas</label>
                 <select id="testScope" class="select-input">
-                  <option value="all">Todo el temario 2026 (Banco completo)</option>
-                  <option value="general">Temario General (G1–G16)</option>
-                  <option value="b1">Bloque I · Organización Administrativa (E1–E9)</option>
-                  <option value="b2">Bloque II · Hacienda Pública y Presupuestos (E10–E16)</option>
-                  <option value="b3">Bloque III · Derecho del Trabajo y SS (E17–E32)</option>
-                  <option value="b4">Bloque IV · Fomento del Empleo y FP (E33–E64)</option>
+                  <option value="custom" selected>Elegir bloque(s) y tema(s) (1 o más)...</option>
+                  <option value="all">Todo el temario 2026 (80 temas)</option>
                   <option value="falladas">Solo mis preguntas falladas</option>
-                  <option value="tema">Un tema concreto...</option>
                 </select>
-              </div>
-
-              <div class="form-group" id="testTemaGroup" hidden>
-                <label for="testTemaSelect">Seleccionar tema</label>
-                <select id="testTemaSelect" class="select-input"></select>
               </div>
 
               <div class="form-group">
@@ -247,7 +241,7 @@
               <div class="form-group">
                 <label for="testMode">Modo de corrección</label>
                 <select id="testMode" class="select-input">
-                  <option value="estudio">Modo Estudio (corrección inmediata con artículo)</option>
+                  <option value="estudio">Modo Estudio (explicación inmediata de las 4 opciones)</option>
                   <option value="examen">Modo Examen Oficial (corrección al final + cronómetro)</option>
                 </select>
               </div>
@@ -262,7 +256,25 @@
               </div>
             </div>
 
-            <div class="config-actions">
+            <!-- Selector multi-bloque y multi-tema -->
+            <div id="customTopicPicker" class="topic-picker">
+              <div class="picker-toolbar">
+                <div class="picker-block-pills" id="pickerBlockPills"></div>
+                <div class="picker-actions">
+                  <input type="search" id="pickerSearchInput" class="text-input" placeholder="Filtrar temas (ej. G6, E14, Hacienda, 39/2015)..." />
+                  <label class="checkbox-inline" title="Añade también las preguntas del examen oficial 1993/2024 correspondientes a los temas seleccionados">
+                    <input type="checkbox" id="includeRefInCustom" checked />
+                    <span>Incluir Examen Real 1993/2024</span>
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="pickerSelectAllBtn">Marcar todos</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="pickerClearAllBtn">Limpiar</button>
+                </div>
+              </div>
+              <div class="picker-summary muted" id="pickerSelectionSummary">Ningún tema seleccionado. Marca 1 o más bloques/temas.</div>
+              <div class="picker-groups" id="pickerGroups"></div>
+            </div>
+
+            <div class="config-actions" style="margin-top:16px;">
               <button class="btn btn-primary" id="startTestBtn">▶ Comenzar Test</button>
               <button class="btn btn-outline" id="startFalladasBtn">🔁 Repasar falladas (<span id="falladasCountInline">0</span>)</button>
             </div>
@@ -457,6 +469,8 @@
   <script src="js/data-resumenes-b4b.js"></script>
   <script src="js/data-preguntas-2026.js"></script>
   <script src="js/data-examen-ref.js"></script>
+  <script src="js/data-explicaciones-2026.js"></script>
+  <script src="js/data-explicaciones-ref.js"></script>
   <script src="js/data-flashcards.js"></script>
   <script src="js/data-profesor.js"></script>
   <script src="js/app.js"></script>

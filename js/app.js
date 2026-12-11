@@ -29,6 +29,7 @@
   let currentFcList = [];
   let fcRevealed = false;
   let profChatHistory = [];
+  let selectedTestTopics = new Set(window.ESTUDIA.TEMARIO.map((t) => t.id));
 
   // Helpers
   const $ = (sel) => document.querySelector(sel);
@@ -130,7 +131,7 @@
 
     if (viewId === "dashboard") renderDashboard();
     if (viewId === "temario") { renderTemarioList(); renderTemaReader(selectedTemaId); }
-    if (viewId === "tests") { renderTestHistory(); updateBadges(); }
+    if (viewId === "tests") { renderCustomTopicPicker(); renderTestHistory(); updateBadges(); }
     if (viewId === "flashcards") renderFlashcards();
     if (viewId === "plazos") renderPlazos();
     if (viewId === "profesor") renderProfesorView();
@@ -398,10 +399,136 @@
   }
 
   // ================= TESTS Y SIMULACROS =================
-  function populateTestTemaSelect() {
-    $("#testTemaSelect").innerHTML = window.ESTUDIA.TEMARIO.map((t) =>
-      `<option value="${t.id}">${t.codigo} — ${escapeHtml(t.tituloCorto)}</option>`
-    ).join("");
+  function getCustomPool() {
+    const scope = $("#testScope").value;
+    const includeRef = $("#includeRefInCustom") ? $("#includeRefInCustom").checked : true;
+    const allQs = includeRef ? getAllQuestions() : window.ESTUDIA.PREGUNTAS_2026;
+
+    if (scope === "falladas") {
+      return getAllQuestions().filter((q) => state.falladas.includes(q.id));
+    }
+    if (scope === "all") {
+      return allQs;
+    }
+    // custom multi-bloque / multi-tema
+    return allQs.filter((q) => selectedTestTopics.has(q.temaId));
+  }
+
+  function renderCustomTopicPicker() {
+    const scope = $("#testScope").value;
+    const picker = $("#customTopicPicker");
+    if (!picker) return;
+    picker.hidden = scope !== "custom";
+
+    const includeRef = $("#includeRefInCustom") ? $("#includeRefInCustom").checked : true;
+    const allQs = includeRef ? getAllQuestions() : window.ESTUDIA.PREGUNTAS_2026;
+    const countsByTema = {};
+    allQs.forEach((q) => { countsByTema[q.temaId] = (countsByTema[q.temaId] || 0) + 1; });
+
+    const pool = getCustomPool();
+    const poolBadge = $("#testPoolBadge");
+    if (poolBadge) poolBadge.textContent = `${pool.length} preguntas disponibles`;
+
+    if (scope !== "custom") return;
+
+    // Píldoras de bloque (activar/desactivar bloque entero)
+    $("#pickerBlockPills").innerHTML = window.ESTUDIA.BLOQUES.map((b) => {
+      const temasB = window.ESTUDIA.TEMARIO.filter((t) => t.bloque === b.id);
+      const checkedCount = temasB.filter((t) => selectedTestTopics.has(t.id)).length;
+      const cls = checkedCount === temasB.length ? "active" : checkedCount > 0 ? "partial" : "";
+      return `
+        <button type="button" class="block-toggle-pill ${cls}" data-toggle-block="${b.id}">
+          <span class="block-dot" style="background:${b.color}"></span>
+          <span>${b.corto} (${checkedCount}/${temasB.length})</span>
+        </button>
+      `;
+    }).join("");
+
+    $$("[data-toggle-block]").forEach((btn) => {
+      btn.onclick = () => {
+        const bId = btn.dataset.toggleBlock;
+        const temasB = window.ESTUDIA.TEMARIO.filter((t) => t.bloque === bId);
+        const allSelected = temasB.every((t) => selectedTestTopics.has(t.id));
+        temasB.forEach((t) => {
+          if (allSelected) selectedTestTopics.delete(t.id);
+          else selectedTestTopics.add(t.id);
+        });
+        renderCustomTopicPicker();
+      };
+    });
+
+    // Resumen de selección
+    const selCount = selectedTestTopics.size;
+    $("#pickerSelectionSummary").textContent = selCount === 0
+      ? "Ningún tema seleccionado. Marca 1 o más bloques o temas concretos abajo."
+      : selCount === window.ESTUDIA.TEMARIO.length
+        ? `Todos los bloques seleccionados (80/80 temas) · ${pool.length} preguntas disponibles.`
+        : `${selCount} tema${selCount === 1 ? "" : "s"} seleccionado${selCount === 1 ? "" : "s"} · ${pool.length} preguntas disponibles.`;
+
+    // Filtro por búsqueda
+    const q = ($("#pickerSearchInput").value || "").trim().toLowerCase();
+
+    $("#pickerGroups").innerHTML = window.ESTUDIA.BLOQUES.map((b) => {
+      const temasB = window.ESTUDIA.TEMARIO.filter((t) => {
+        if (t.bloque !== b.id) return false;
+        if (!q) return true;
+        return `${t.codigo} ${t.tituloCorto} ${t.leyes.join(" ")}`.toLowerCase().includes(q);
+      });
+      if (!temasB.length) return "";
+      const checkedInGroup = temasB.filter((t) => selectedTestTopics.has(t.id)).length;
+      return `
+        <details class="picker-group" ${q || checkedInGroup > 0 && checkedInGroup < temasB.length ? "open" : ""}>
+          <summary class="picker-group-head">
+            <span><span class="block-dot" style="display:inline-block;margin-right:6px;background:${b.color}"></span>${b.nombre}</span>
+            <span class="muted">${checkedInGroup}/${temasB.length} marcados</span>
+          </summary>
+          <div class="picker-topics-grid">
+            ${temasB.map((t) => {
+              const isChecked = selectedTestTopics.has(t.id);
+              const qCount = countsByTema[t.id] || 0;
+              return `
+                <label class="picker-topic-item ${isChecked ? "checked" : ""}">
+                  <input type="checkbox" data-pick-tema="${t.id}" ${isChecked ? "checked" : ""} />
+                  <span><strong>${t.codigo}</strong> · ${escapeHtml(t.tituloCorto)}</span>
+                  <span class="picker-q-count">${qCount}p</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </details>
+      `;
+    }).join("") || `<div class="muted" style="padding:10px;">Sin temas que coincidan con "${escapeHtml(q)}".</div>`;
+
+    $$("[data-pick-tema]").forEach((cb) => {
+      cb.onchange = () => {
+        if (cb.checked) selectedTestTopics.add(cb.dataset.pickTema);
+        else selectedTestTopics.delete(cb.dataset.pickTema);
+        renderCustomTopicPicker();
+      };
+    });
+  }
+
+  function renderOptionsBreakdownHtml(q, chosenIdx) {
+    const letters = ["a", "b", "c", "d"];
+    const perOpt = (window.ESTUDIA.EXPLICACIONES_OPCIONES || {})[q.id];
+    if (!perOpt || perOpt.length !== 4) {
+      return `<p style="margin:6px 0 8px;">${escapeHtml(q.explicacion)}</p>`;
+    }
+    return `
+      <div class="opt-breakdown">
+        ${perOpt.map((exp, idx) => {
+          const isCorrect = idx === q.correcta;
+          const isUserWrong = chosenIdx === idx && !isCorrect;
+          const cls = isCorrect ? "is-correct" : isUserWrong ? "is-user-wrong" : "is-wrong";
+          const icon = isCorrect ? "✅" : isUserWrong ? "❌ (Tu respuesta)" : "✖";
+          return `
+            <div class="opt-breakdown-item ${cls}">
+              <strong>${icon} Opción ${letters[idx].toUpperCase()}:</strong> ${escapeHtml(exp)}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
   }
 
   function shuffle(arr) {
@@ -419,23 +546,22 @@
     const mode = $("#testMode").value;
     const penalty = parseFloat($("#testPenalty").value);
 
-    let pool = [];
+    let pool = getCustomPool();
     let title = "";
 
     if (scope === "falladas") {
-      const all = getAllQuestions();
-      pool = all.filter((q) => state.falladas.includes(q.id));
       title = "Repaso de preguntas falladas";
-    } else if (scope === "tema") {
-      const tid = $("#testTemaSelect").value;
-      pool = getAllQuestions().filter((q) => q.temaId === tid);
-      title = `Test tema ${tid}`;
     } else if (scope === "all") {
-      pool = window.ESTUDIA.PREGUNTAS_2026;
       title = "Simulacro Temario Oficial 2026";
     } else {
-      pool = window.ESTUDIA.PREGUNTAS_2026.filter((q) => q.bloque === scope);
-      title = `Test ${getBloqueById(scope).nombre}`;
+      const sel = Array.from(selectedTestTopics);
+      if (!sel.length) {
+        showToast("Selecciona al menos 1 bloque o tema antes de comenzar.");
+        return;
+      }
+      title = sel.length <= 3
+        ? `Test personalizado (${sel.join(", ")})`
+        : `Test personalizado (${sel.length} temas)`;
     }
 
     if (!pool.length) {
@@ -522,8 +648,10 @@
       ${showFeedback ? `
         <div class="explanation-box">
           <strong>${chosen === q.correcta ? "✅ ¡Correcta!" : `❌ Incorrecta — La respuesta correcta es la ${letters[q.correcta].toUpperCase()}`}</strong>
-          <p style="margin:6px 0 8px;">${escapeHtml(q.explicacion)}</p>
-          <button class="btn btn-outline btn-sm" id="askProfCurrentQBtn">🧑‍🏫 Explicar con el Profesor IA y ver truco de memoria</button>
+          ${renderOptionsBreakdownHtml(q, chosen)}
+          <div style="margin-top:10px;">
+            <button class="btn btn-outline btn-sm" id="askProfCurrentQBtn">🧑‍🏫 Explicar con el Profesor IA y ver truco de memoria</button>
+          </div>
         </div>
       ` : ""}
     `;
@@ -641,7 +769,7 @@
           <div style="font-size:13px; color:var(--success); font-weight:600;">
             ✔ Correcta (${letters[q.correcta].toUpperCase()}): ${escapeHtml(q.opciones[q.correcta])}
           </div>
-          <div class="muted" style="margin-top:4px;">${escapeHtml(q.explicacion)}</div>
+          ${renderOptionsBreakdownHtml(q, ans)}
           <div style="margin-top:8px;">
             <button class="btn btn-outline btn-sm" data-review-prof="${i}">🧑‍🏫 Explicar esta pregunta con el Profesor IA</button>
           </div>
@@ -1002,15 +1130,18 @@
     const list = window.ESTUDIA.EXAMEN_REF.filter((item) =>
       !q || `${item.enunciado} ${item.opciones.join(" ")} ${item.temaRef}`.toLowerCase().includes(q)
     );
-    $("#refExamPreviewList").innerHTML = list.map((item) => `
+    $("#refExamPreviewList").innerHTML = list.map((item) => {
+      const refQ = { id: `REF-${item.n}`, correcta: item.correcta, explicacion: item.explicacion };
+      return `
       <details class="ref-q-item">
         <summary>${item.n}. [${item.temaRef}] ${escapeHtml(item.enunciado)}</summary>
         <ol type="a" style="margin:10px 0 8px; padding-left:20px; font-size:13.5px;">
           ${item.opciones.map((o, idx) => `<li style="${idx === item.correcta ? "font-weight:700;color:var(--success)" : ""}">${escapeHtml(o)}</li>`).join("")}
         </ol>
-        <div class="muted"><strong>Respuesta oficial (${letters[item.correcta].toUpperCase()}):</strong> ${escapeHtml(item.explicacion)}</div>
+        ${renderOptionsBreakdownHtml(refQ, undefined)}
       </details>
-    `).join("");
+    `;
+    }).join("");
   }
 
   function launchRefExam(mode) {
@@ -1099,7 +1230,7 @@
   // ================= INIT =================
   function init() {
     applyTheme();
-    populateTestTemaSelect();
+    renderCustomTopicPicker();
     updateBadges();
     renderDashboard();
 
@@ -1142,7 +1273,17 @@
     $("#temarioStatusFilter").onchange = renderTemarioList;
 
     // Tests events
-    $("#testScope").onchange = (e) => { $("#testTemaGroup").hidden = e.target.value !== "tema"; };
+    $("#testScope").onchange = renderCustomTopicPicker;
+    $("#includeRefInCustom").onchange = renderCustomTopicPicker;
+    $("#pickerSearchInput").oninput = renderCustomTopicPicker;
+    $("#pickerSelectAllBtn").onclick = () => {
+      window.ESTUDIA.TEMARIO.forEach((t) => selectedTestTopics.add(t.id));
+      renderCustomTopicPicker();
+    };
+    $("#pickerClearAllBtn").onclick = () => {
+      selectedTestTopics.clear();
+      renderCustomTopicPicker();
+    };
     $("#startTestBtn").onclick = startConfiguredTest;
     $("#startFalladasBtn").onclick = () => {
       $("#testScope").value = "falladas";
